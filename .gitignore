@@ -1,0 +1,61 @@
+# Environment & secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Python
+.venv/
+venv/
+env/
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Local databases & runtime data
+*.db
+*.sqlite
+*.sqlite3
+backend/instance/
+models/patient_*.joblib
+models/patient_*.pkl
+
+# Keep sample dataset and demo evaluation artifacts tracked
+!dataset/sample/simulated_neuralprint_dataset.csv
+!models/demo_rf_model.joblib
+!models/evaluation_report.json
+
+# Flutter / Dart
+frontend/neurovoice_flutter/.dart_tool/
+frontend/neurovoice_flutter/.flutter-plugins
+frontend/neurovoice_flutter/.flutter-plugins-dependencies
+frontend/neurovoice_flutter/.packages
+frontend/neurovoice_flutter/.pub-cache/
+frontend/neurovoice_flutter/build/
+frontend/neurovoice_flutter/coverage/
+frontend/neurovoice_flutter/android/.gradle/
+frontend/neurovoice_flutter/android/local.properties
+frontend/neurovoice_flutter/android/app/debug/
+frontend/neurovoice_flutter/android/app/release/
+frontend/neurovoice_flutter/windows/flutter/ephemeral/
+frontend/neurovoice_flutter/linux/flutter/ephemeral/
+
+# IDE & OS
+.vscode/
+.idea/
+*.swp
+*.swo
+.DS_Store
+Thumbs.db
+Desktop.ini
+
+# Logs & temp
+*.log
+logs/
+tmp/
+*.tmp
