@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import logging
 import threading
 from pathlib import Path
 
@@ -46,7 +47,13 @@ class ModelManager:
             cached = self._cache.get(key)
             if cached and cached.get("_mtime") == mtime:
                 return cached
-        bundle = joblib.load(path)
+        try:
+            bundle = joblib.load(path)
+        except Exception as exc:
+            logging.getLogger("neurovoice.ml").warning(
+                "Failed to load model '%s': %s", path.name, exc
+            )
+            return None
         if not isinstance(bundle, dict) or "pipeline" not in bundle:
             # Support raw sklearn estimator fallback if ever placed manually
             bundle = {

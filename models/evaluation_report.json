@@ -1,5 +1,5 @@
 {
-  "evaluated_at": "2026-12-30T16:23:21.107738+00:00",
+  "evaluated_at": "2026-12-30T17:18:09.564359+00:00",
   "split_strategy": "GroupShuffleSplit(session_id, test_size=0.25)",
   "test_samples": 240,
   "classes": [
@@ -12,57 +12,57 @@
     "help",
     "emergency"
   ],
-  "accuracy": 0.7125,
-  "macro_precision": 0.7284,
-  "macro_recall": 0.7437,
-  "macro_f1": 0.7094,
+  "accuracy": 0.6833,
+  "macro_precision": 0.7,
+  "macro_recall": 0.7292,
+  "macro_f1": 0.6852,
   "per_class": {
     "yes": {
-      "precision": 0.8947,
-      "recall": 0.85,
-      "f1_score": 0.8718,
+      "precision": 0.7619,
+      "recall": 0.8,
+      "f1_score": 0.7805,
       "support": 20
     },
     "no": {
-      "precision": 0.5938,
+      "precision": 0.5588,
       "recall": 0.95,
-      "f1_score": 0.7308,
+      "f1_score": 0.7037,
       "support": 20
     },
     "thirst": {
-      "precision": 0.7188,
-      "recall": 0.575,
-      "f1_score": 0.6389,
+      "precision": 0.6667,
+      "recall": 0.5,
+      "f1_score": 0.5714,
       "support": 40
     },
     "food": {
-      "precision": 0.6939,
-      "recall": 0.85,
-      "f1_score": 0.764,
+      "precision": 0.6531,
+      "recall": 0.8,
+      "f1_score": 0.7191,
       "support": 40
     },
     "restroom": {
-      "precision": 0.6667,
-      "recall": 0.75,
-      "f1_score": 0.7059,
+      "precision": 0.6429,
+      "recall": 0.675,
+      "f1_score": 0.6585,
       "support": 40
     },
     "pain": {
-      "precision": 0.4,
-      "recall": 0.8,
-      "f1_score": 0.5333,
+      "precision": 0.45,
+      "recall": 0.9,
+      "f1_score": 0.6,
       "support": 10
     },
     "help": {
-      "precision": 0.9048,
+      "precision": 0.95,
       "recall": 0.475,
-      "f1_score": 0.623,
+      "f1_score": 0.6333,
       "support": 40
     },
     "emergency": {
-      "precision": 0.9545,
-      "recall": 0.7,
-      "f1_score": 0.8077,
+      "precision": 0.9167,
+      "recall": 0.7333,
+      "f1_score": 0.8148,
       "support": 30
     }
   },
@@ -79,8 +79,8 @@
     ],
     "matrix": [
       [
-        17,
-        3,
+        16,
+        4,
         0,
         0,
         0,
@@ -99,54 +99,34 @@
         0
       ],
       [
-        2,
+        3,
         0,
-        23,
-        15,
-        0,
+        20,
+        16,
+        1,
         0,
         0,
         0
       ],
       [
-        0,
-        0,
+        1,
+        1,
         5,
-        34,
+        32,
         1,
         0,
         0,
         0
       ],
       [
-        0,
-        6,
+        1,
+        7,
         4,
-        0,
-        30,
+        1,
+        27,
         0,
         0,
         0
-      ],
-      [
-        0,
-        0,
-        0,
-        0,
-        0,
-        8,
-        2,
-        0
-      ],
-      [
-        0,
-        4,
-        0,
-        0,
-        13,
-        3,
-        19,
-        1
       ],
       [
         0,
@@ -156,7 +136,27 @@
         0,
         9,
         0,
-        21
+        1
+      ],
+      [
+        0,
+        3,
+        1,
+        0,
+        12,
+        4,
+        19,
+        1
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        0,
+        7,
+        1,
+        22
       ]
     ]
   },

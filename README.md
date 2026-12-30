@@ -4,6 +4,16 @@
 
 *NeuroVoice: A Brainprint-Based Thought-to-Speech and Voice Cloning Communication System for Mute and Paralyzed Patients.*
 
+## Live Preview
+
+- **Web App (Flutter Web + Flask API):** https://neurovoice-hjin55ulna-el.a.run.app
+- **API Health Check:** https://neurovoice-hjin55ulna-el.a.run.app/api/health
+- **Demo Accounts (Simulated EEG Mode):**
+  - **Patient:** `patient@neurovoice.demo` / `DemoPatient@123`
+  - **Caregiver:** `caregiver@neurovoice.demo` / `DemoCaregiver@123`
+
+> Hosted on the free Google Cloud Run Starter Tier (`asia-south1`). Because there is no physical EEG headset attached in the browser preview, EEG streams run in clearly labeled **Simulated Mode** and demo data resets on cold starts.
+
 NeuroVoice is an end-to-end, AI-powered assistive communication platform designed for individuals with speech impairments, paralysis, or locked-in syndrome, alongside a role-protected dashboard for caregivers and healthcare professionals.
 
 > **Scientific & Clinical Honesty Notice:** Ordinary non-invasive prefrontal EEG cannot decode arbitrary free-form thoughts. NeuroVoice implements a personalized, calibration-based **8-intent classification workflow** with confidence gating and explicit emergency confirmation. Simulated EEG waveforms and the bundled demonstration model (`is_simulated_data: true`, `is_clinically_validated: false`) are **not** clinically validated medical devices.
@@ -64,10 +74,10 @@ Generated strictly from `dataset/sample/simulated_neuralprint_dataset.csv` (960 
 
 | Metric | Measured Value |
 |---|---|
-| Accuracy | **0.7125** (71.25%) |
-| Macro Precision | **0.7284** |
-| Macro Recall | **0.7437** |
-| Macro F1-Score | **0.7094** |
+| Accuracy | **0.6833** (68.33%) |
+| Macro Precision | **0.7000** |
+| Macro Recall | **0.7292** |
+| Macro F1-Score | **0.6852** |
 | Data Source | **Simulated (`is_simulated_data: true`)** |
 | Clinical Validation | **No (`is_clinically_validated: false`)** |
 

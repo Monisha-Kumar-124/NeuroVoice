@@ -13,6 +13,10 @@ class ApiConfig {
       return _normalize(_envBaseUrl);
     }
     if (kIsWeb) {
+      final host = Uri.base.host.toLowerCase();
+      if (host.isNotEmpty && host != 'localhost' && host != '127.0.0.1') {
+        return _normalize(Uri.base.origin);
+      }
       return 'http://127.0.0.1:5000';
     }
     switch (defaultTargetPlatform) {

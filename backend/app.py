@@ -4,11 +4,12 @@ from __future__ import annotations
 
 import logging
 import os
+from pathlib import Path
 
-from flask import Flask
+from flask import Flask, jsonify, send_from_directory
 from werkzeug.exceptions import HTTPException
 
-from config import get_config
+from config import REPO_ROOT, get_config
 from extensions import cors, db, jwt
 from init_db import init_database
 from ml.model_manager import model_manager
@@ -68,6 +69,33 @@ def create_app(config_name: str | None = None, seed_demo: bool = False) -> Flask
     # Register blueprints
     for bp in ALL_BLUEPRINTS:
         app.register_blueprint(bp)
+
+    # Optional same-origin Flutter Web bundle (e.g., Cloud Run single-service preview)
+    static_web_dir = (REPO_ROOT / "static_web").resolve()
+
+    @app.route("/", defaults={"subpath": ""})
+    @app.route("/<path:subpath>")
+    def serve_web(subpath: str):
+        if subpath == "api" or subpath.startswith("api/"):
+            return fail("API endpoint not found.", status_code=404)
+        index_file = static_web_dir / "index.html"
+        if not index_file.exists():
+            return jsonify(
+                {
+                    "success": True,
+                    "service": app.config.get("APP_NAME", "NeuroVoice API"),
+                    "version": app.config.get("APP_VERSION", "2.0.0"),
+                    "health": "/api/health",
+                }
+            )
+        if subpath:
+            candidate = (static_web_dir / subpath).resolve()
+            if (
+                candidate.is_file()
+                and static_web_dir in candidate.parents
+            ):
+                return send_from_directory(static_web_dir, subpath)
+        return send_from_directory(static_web_dir, "index.html")
 
     # Consistent JSON error handlers
     @app.errorhandler(HTTPException)

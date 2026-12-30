@@ -2,8 +2,13 @@
 .env
 .env.*
 !.env.example
+.firebaserc
 *.pem
 *.key
+
+# Cloud Run local packaging artifacts
+vendor/
+static_web/
 
 # Python
 .venv/

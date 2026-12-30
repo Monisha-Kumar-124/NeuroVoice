@@ -65,12 +65,15 @@ class BaseConfig:
     DATASET_DIR = str(_resolve_path(os.getenv("DATASET_DIR"), REPO_ROOT / "dataset" / "sample"))
 
 
+def _default_sqlite_uri() -> str:
+    if os.getenv("K_SERVICE"):
+        return "sqlite:////tmp/neurovoice.db"
+    return f"sqlite:///{(BACKEND_DIR / 'instance' / 'neurovoice.db').as_posix()}"
+
+
 class DevelopmentConfig(BaseConfig):
     DEBUG = True
-    SQLALCHEMY_DATABASE_URI = os.getenv(
-        "DATABASE_URL",
-        f"sqlite:///{(BACKEND_DIR / 'instance' / 'neurovoice.db').as_posix()}",
-    )
+    SQLALCHEMY_DATABASE_URI = os.getenv("DATABASE_URL") or _default_sqlite_uri()
 
 
 class TestingConfig(BaseConfig):
