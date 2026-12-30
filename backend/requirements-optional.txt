@@ -1,0 +1,12 @@
+# Optional dependencies for NeuroVoice backend
+# Install only if you need the corresponding feature.
+
+# Local offline Python TTS fallback (desktop / Raspberry Pi)
+pyttsx3>=2.90
+
+# Serial / Bluetooth-serial EEG hardware communication (BioAmp, NeuroSky, BrainLink)
+pyserial>=3.5
+
+# Optional GRU sequence classification model (backend/ml/gru_model.py)
+# NOTE: Large download (~500 MB+). The default Random Forest pipeline does NOT require TensorFlow.
+tensorflow>=2.16.0

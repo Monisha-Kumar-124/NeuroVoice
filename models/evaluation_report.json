@@ -1,0 +1,167 @@
+{
+  "evaluated_at": "2026-12-30T16:23:21.107738+00:00",
+  "split_strategy": "GroupShuffleSplit(session_id, test_size=0.25)",
+  "test_samples": 240,
+  "classes": [
+    "yes",
+    "no",
+    "thirst",
+    "food",
+    "restroom",
+    "pain",
+    "help",
+    "emergency"
+  ],
+  "accuracy": 0.7125,
+  "macro_precision": 0.7284,
+  "macro_recall": 0.7437,
+  "macro_f1": 0.7094,
+  "per_class": {
+    "yes": {
+      "precision": 0.8947,
+      "recall": 0.85,
+      "f1_score": 0.8718,
+      "support": 20
+    },
+    "no": {
+      "precision": 0.5938,
+      "recall": 0.95,
+      "f1_score": 0.7308,
+      "support": 20
+    },
+    "thirst": {
+      "precision": 0.7188,
+      "recall": 0.575,
+      "f1_score": 0.6389,
+      "support": 40
+    },
+    "food": {
+      "precision": 0.6939,
+      "recall": 0.85,
+      "f1_score": 0.764,
+      "support": 40
+    },
+    "restroom": {
+      "precision": 0.6667,
+      "recall": 0.75,
+      "f1_score": 0.7059,
+      "support": 40
+    },
+    "pain": {
+      "precision": 0.4,
+      "recall": 0.8,
+      "f1_score": 0.5333,
+      "support": 10
+    },
+    "help": {
+      "precision": 0.9048,
+      "recall": 0.475,
+      "f1_score": 0.623,
+      "support": 40
+    },
+    "emergency": {
+      "precision": 0.9545,
+      "recall": 0.7,
+      "f1_score": 0.8077,
+      "support": 30
+    }
+  },
+  "confusion_matrix": {
+    "labels": [
+      "yes",
+      "no",
+      "thirst",
+      "food",
+      "restroom",
+      "pain",
+      "help",
+      "emergency"
+    ],
+    "matrix": [
+      [
+        17,
+        3,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        19,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0
+      ],
+      [
+        2,
+        0,
+        23,
+        15,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        5,
+        34,
+        1,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        6,
+        4,
+        0,
+        30,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        0,
+        8,
+        2,
+        0
+      ],
+      [
+        0,
+        4,
+        0,
+        0,
+        13,
+        3,
+        19,
+        1
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        0,
+        9,
+        0,
+        21
+      ]
+    ]
+  },
+  "is_simulated_data": true,
+  "is_clinically_validated": false,
+  "disclaimer": "DEMONSTRATION MODEL trained on clearly labeled simulated EEG data. Metrics reflect held-out simulated sessions only and are NOT clinically validated.",
+  "notes": "Total dataset rows: 960; train rows: 720; test rows: 240; unique sessions: 96."
+}
