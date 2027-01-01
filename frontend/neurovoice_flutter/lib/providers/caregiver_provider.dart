@@ -121,4 +121,27 @@ class CaregiverProvider extends ChangeNotifier {
       return false;
     }
   }
+
+  Future<Map<String, dynamic>?> generatePairingCode(
+    int patientId, {
+    String exitPin = '1234',
+    String? deviceLabel,
+  }) async {
+    _error = null;
+    try {
+      final resp = await apiClient.post(
+        '/api/caregiver/patients/$patientId/pairing-code',
+        body: {
+          'exit_pin': exitPin.trim(),
+          if (deviceLabel != null && deviceLabel.trim().isNotEmpty)
+            'device_label': deviceLabel.trim(),
+        },
+      );
+      return resp['data'] as Map<String, dynamic>?;
+    } catch (e) {
+      _error = e.toString();
+      notifyListeners();
+      return null;
+    }
+  }
 }

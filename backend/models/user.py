@@ -71,8 +71,17 @@ class PatientProfile(db.Model):
     last_communication_at = db.Column(db.DateTime(timezone=True), nullable=True)
     last_intent = db.Column(db.String(40), nullable=True)
     neuroplasticity_progress = db.Column(db.Float, default=0.0, nullable=False)
+    bedside_exit_pin_hash = db.Column(db.String(255), nullable=True)
     created_at = db.Column(db.DateTime(timezone=True), default=utcnow, nullable=False)
     updated_at = db.Column(db.DateTime(timezone=True), default=utcnow, onupdate=utcnow, nullable=False)
+
+    def set_bedside_pin(self, raw_pin: str) -> None:
+        self.bedside_exit_pin_hash = generate_password_hash(raw_pin)
+
+    def check_bedside_pin(self, raw_pin: str) -> bool:
+        if not self.bedside_exit_pin_hash:
+            return False
+        return check_password_hash(self.bedside_exit_pin_hash, raw_pin)
 
     def to_dict(self) -> dict:
         return {
@@ -90,6 +99,7 @@ class PatientProfile(db.Model):
             "emergency_contact_phone": self.emergency_contact_phone,
             "avatar_url": self.avatar_url,
             "is_calibrated": self.is_calibrated,
+            "has_bedside_pin": bool(self.bedside_exit_pin_hash),
             "last_communication_at": (
                 self.last_communication_at.isoformat() if self.last_communication_at else None
             ),
@@ -156,3 +166,26 @@ class RevokedToken(db.Model):
     id = db.Column(db.Integer, primary_key=True)
     jti = db.Column(db.String(64), unique=True, nullable=False, index=True)
     revoked_at = db.Column(db.DateTime(timezone=True), default=utcnow, nullable=False)
+
+
+class BedsidePairingCode(db.Model):
+    """One-time pairing code issued by a linked caregiver to activate Bedside Mode."""
+
+    __tablename__ = "bedside_pairing_codes"
+
+    id = db.Column(db.Integer, primary_key=True)
+    code = db.Column(db.String(12), unique=True, nullable=False, index=True)
+    patient_id = db.Column(
+        db.Integer, db.ForeignKey("patient_profiles.id"), nullable=False, index=True
+    )
+    caregiver_id = db.Column(
+        db.Integer, db.ForeignKey("caregiver_profiles.id"), nullable=False, index=True
+    )
+    device_label = db.Column(db.String(100), default="Patient Bedside Device", nullable=False)
+    exit_pin_hash = db.Column(db.String(255), nullable=False)
+    expires_at = db.Column(db.DateTime(timezone=True), nullable=False)
+    used_at = db.Column(db.DateTime(timezone=True), nullable=True)
+    created_at = db.Column(db.DateTime(timezone=True), default=utcnow, nullable=False)
+
+    patient = db.relationship("PatientProfile", backref="pairing_codes")
+    caregiver = db.relationship("CaregiverProfile", backref="issued_pairing_codes")

@@ -6,6 +6,7 @@ import 'package:http/testing.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:neurovoice_flutter/app.dart';
+import 'package:neurovoice_flutter/screens/bedside_communication_screen.dart';
 import 'package:neurovoice_flutter/screens/caregiver_dashboard_screen.dart';
 import 'package:neurovoice_flutter/screens/login_screen.dart';
 import 'package:neurovoice_flutter/screens/thought_to_speech_screen.dart';
@@ -34,7 +35,7 @@ void main() {
     SharedPreferences.setMockInitialValues({});
   });
 
-  testWidgets('WelcomeScreen renders NeuroVoice branding and navigates to Patient Login',
+  testWidgets('WelcomeScreen highlights Bedside Pairing and navigates to Patient Manual Login',
       (tester) async {
     await tester.pumpWidget(
       NeuroVoiceApp(
@@ -46,14 +47,75 @@ void main() {
 
     expect(find.text('NeuroVoice'), findsOneWidget);
     expect(find.text('Giving Thoughts a Voice.'), findsOneWidget);
-    expect(find.text('Patient Login'), findsOneWidget);
+    expect(find.text('Pair Patient Bedside Device'), findsOneWidget);
     expect(find.text('Caregiver Login'), findsOneWidget);
+    expect(find.text('Patient Setup / Manual Login'), findsOneWidget);
 
-    await tester.tap(find.text('Patient Login'));
-    await tester.pumpAndSettle();
+    // Open Bedside Pairing dialog
+    await tester.tap(find.text('Pair Patient Bedside Device'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 350));
+    expect(find.text('6-Digit Caregiver Pairing Code'), findsOneWidget);
+    await tester.tap(find.text('Cancel'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 350));
+
+    // Navigate to Patient Setup / Manual Login
+    final manualLogin = find.text('Patient Setup / Manual Login');
+    await tester.ensureVisible(manualLogin);
+    await tester.pump();
+    await tester.tap(manualLogin);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
 
     expect(find.byType(LoginScreen), findsOneWidget);
     expect(find.text('Patient Sign In'), findsOneWidget);
+  });
+
+  testWidgets('BedsideCommunicationScreen renders hands-free UI and Caregiver Unlock dialog',
+      (tester) async {
+    final mockHttp = MockClient((req) async {
+      if (req.url.path == '/api/eeg/connect') {
+        return http.Response(
+          jsonEncode({
+            'success': true,
+            'data': {
+              'connected': true,
+              'device_type': 'simulated',
+              'display_name': 'Simulated EEG',
+              'is_simulated': true,
+              'channels': ['FP1', 'FP2'],
+              'sampling_rate': 256.0,
+            }
+          }),
+          200,
+        );
+      }
+      return http.Response(jsonEncode({'success': true, 'data': {'sentences': {}}}), 200);
+    });
+
+    await tester.binding.setSurfaceSize(const Size(900, 1400));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+
+    await tester.pumpWidget(
+      NeuroVoiceApp(
+        apiClientOverride: ApiClient(baseUrl: 'http://127.0.0.1:5000', client: mockHttp),
+        ttsOverride: _NoOpTtsService(),
+        homeOverride: const BedsideCommunicationScreen(autoStartLoop: false),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.textContaining('HANDS-FREE BEDSIDE MODE'), findsOneWidget);
+    expect(find.textContaining('SIMULATED EEG MODE'), findsOneWidget);
+    for (final label in ['YES', 'NO', 'THIRST', 'FOOD', 'RESTROOM', 'PAIN', 'HELP', 'EMERGENCY']) {
+      expect(find.text(label), findsOneWidget);
+    }
+
+    await tester.tap(find.byTooltip('Caregiver Unlock'));
+    await tester.pumpAndSettle();
+    expect(find.text('Caregiver Unlock'), findsOneWidget);
+    expect(find.text('Caregiver Exit PIN'), findsOneWidget);
   });
 
   testWidgets('ThoughtToSpeechScreen renders all 8 intent cards and simulated disclaimer',

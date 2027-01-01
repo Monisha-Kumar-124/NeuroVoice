@@ -1,13 +1,119 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:provider/provider.dart';
 
+import '../providers/auth_provider.dart';
 import '../theme/app_theme.dart';
 import '../widgets/neural_wave_background.dart';
 import '../widgets/server_url_dialog.dart';
+import 'bedside_communication_screen.dart';
 import 'login_screen.dart';
 import 'register_screen.dart';
 
 class WelcomeScreen extends StatelessWidget {
   const WelcomeScreen({super.key});
+
+  Future<void> _showPairBedsideDialog(BuildContext context) async {
+    final codeCtrl = TextEditingController();
+    final labelCtrl = TextEditingController(text: 'Patient Bedside Tablet');
+    String? errorMsg;
+    bool busy = false;
+
+    final paired = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setDialogState) => AlertDialog(
+          backgroundColor: AppTheme.surfaceNavy,
+          title: const Row(
+            children: [
+              Icon(Icons.bed_outlined, color: AppTheme.cyan),
+              SizedBox(width: 8),
+              Flexible(child: Text('Pair Patient Bedside Device')),
+            ],
+          ),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text(
+                'Paralyzed patients should never have to log in.\n\n'
+                'A caregiver signs in once on their own device, generates a 6-digit pairing code, '
+                'and enters it here. Afterwards, this device opens directly into hands-free Thought-to-Speech.',
+                style: TextStyle(fontSize: 13, color: AppTheme.mutedSlate, height: 1.4),
+              ),
+              const SizedBox(height: 14),
+              TextField(
+                controller: codeCtrl,
+                keyboardType: TextInputType.number,
+                maxLength: 6,
+                decoration: const InputDecoration(
+                  labelText: '6-Digit Caregiver Pairing Code',
+                  hintText: 'e.g. 482910',
+                  prefixIcon: Icon(Icons.pin_outlined),
+                ),
+              ),
+              const SizedBox(height: 8),
+              TextField(
+                controller: labelCtrl,
+                decoration: const InputDecoration(
+                  labelText: 'Device Name (optional)',
+                  prefixIcon: Icon(Icons.tablet_android_outlined),
+                ),
+              ),
+              if (errorMsg != null) ...[
+                const SizedBox(height: 10),
+                Text(errorMsg!, style: const TextStyle(color: AppTheme.dangerRed, fontSize: 12)),
+              ],
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(ctx).pop(false),
+              child: const Text('Cancel'),
+            ),
+            ElevatedButton(
+              onPressed: busy
+                  ? null
+                  : () async {
+                      final code = codeCtrl.text.trim();
+                      if (!RegExp(r'^\d{6}$').hasMatch(code)) {
+                        setDialogState(() => errorMsg = 'Enter a valid 6-digit pairing code.');
+                        return;
+                      }
+                      setDialogState(() {
+                        busy = true;
+                        errorMsg = null;
+                      });
+                      final auth = context.read<AuthProvider>();
+                      final ok = await auth.pairBedsideDevice(
+                        code,
+                        deviceLabel: labelCtrl.text,
+                      );
+                      if (!ctx.mounted) return;
+                      if (ok) {
+                        Navigator.of(ctx).pop(true);
+                      } else {
+                        setDialogState(() {
+                          busy = false;
+                          errorMsg = auth.error ?? 'Pairing failed. Check the code.';
+                        });
+                      }
+                    },
+              child: Text(busy ? 'Pairing...' : 'Activate Bedside Mode'),
+            ),
+          ],
+        ),
+      ),
+    );
+    codeCtrl.dispose();
+    labelCtrl.dispose();
+
+    if (paired == true && context.mounted) {
+      Navigator.of(context).pushAndRemoveUntil(
+        MaterialPageRoute(builder: (_) => const BedsideCommunicationScreen()),
+        (_) => false,
+      );
+    }
+  }
 
   void _showAboutDialog(BuildContext context) {
     showDialog<void>(
@@ -26,11 +132,14 @@ class WelcomeScreen extends StatelessWidget {
               ),
               SizedBox(height: 12),
               Text(
-                'How it works:\n'
+                'Accessibility-First Sign-In:\n'
+                '• Paralyzed or locked-in patients never type passwords. A caregiver pairs the patient’s bedside tablet once using a 6-digit code, and the app boots straight into hands-free Thought-to-Speech.\n'
+                '• Exit and settings are protected behind a caregiver PIN so communication is never interrupted.\n\n'
+                'How the BCI Pipeline Works:\n'
                 '• Acquires non-invasive prefrontal EEG signals (FP1, FP2, A1 ref) or clearly labeled simulated waveforms in dev mode.\n'
-                '• Extracts 15 canonical NeuralPrint features (time-domain, Hjorth, bandpowers, entropy, gamma bursts, and multi-channel coherence).\n'
-                '• Classifies 8 essential communication intents via personalized calibration + Random Forest.\n'
-                '• Converts confirmed intents into multilingual speech (English, Tamil, Hindi) and alerts linked caregivers.',
+                '• Extracts 15 canonical NeuralPrint features.\n'
+                '• Classifies 8 essential intents via personalized calibration + Random Forest.\n'
+                '• Speaks confirmed intents aloud in English, Tamil, or Hindi and alerts linked caregivers.',
                 style: TextStyle(fontSize: 13, color: AppTheme.softWhite),
               ),
               SizedBox(height: 12),
@@ -108,7 +217,7 @@ class WelcomeScreen extends StatelessWidget {
                       child: Padding(
                         padding: const EdgeInsets.all(18),
                         child: Text(
-                          'An AI-powered assistive communication platform enabling people with speech or severe motor disabilities to express essential needs through EEG-based intent classification, multilingual voice output, and real-time caregiver coordination.',
+                          'Designed for paralyzed and speech-impaired patients: caregivers pair this device once so patients never have to type or log in — NeuroVoice boots straight into hands-free Thought-to-Speech.',
                           textAlign: TextAlign.center,
                           style: TextStyle(
                             fontSize: 14,
@@ -118,15 +227,11 @@ class WelcomeScreen extends StatelessWidget {
                         ),
                       ),
                     ),
-                    const SizedBox(height: 26),
+                    const SizedBox(height: 24),
                     ElevatedButton.icon(
-                      icon: const Icon(Icons.person_outline),
-                      label: const Text('Patient Login'),
-                      onPressed: () => Navigator.of(context).push(
-                        MaterialPageRoute(
-                          builder: (_) => const LoginScreen(initialRole: 'patient'),
-                        ),
-                      ),
+                      icon: const Icon(Icons.bed_outlined),
+                      label: const Text('Pair Patient Bedside Device'),
+                      onPressed: () => _showPairBedsideDialog(context),
                     ),
                     const SizedBox(height: 12),
                     OutlinedButton.icon(
@@ -138,15 +243,23 @@ class WelcomeScreen extends StatelessWidget {
                         ),
                       ),
                     ),
-                    const SizedBox(height: 12),
+                    const SizedBox(height: 10),
                     TextButton.icon(
-                      icon: const Icon(Icons.person_add_outlined),
+                      icon: const Icon(Icons.person_outline, size: 18),
+                      label: const Text('Patient Setup / Manual Login'),
+                      onPressed: () => Navigator.of(context).push(
+                        MaterialPageRoute(
+                          builder: (_) => const LoginScreen(initialRole: 'patient'),
+                        ),
+                      ),
+                    ),
+                    TextButton.icon(
+                      icon: const Icon(Icons.person_add_outlined, size: 18),
                       label: const Text('Create New Account'),
                       onPressed: () => Navigator.of(context).push(
                         MaterialPageRoute(builder: (_) => const RegisterScreen()),
                       ),
                     ),
-                    const SizedBox(height: 4),
                     TextButton.icon(
                       icon: const Icon(Icons.info_outline, size: 18),
                       label: const Text('About NeuroVoice & Limitations'),

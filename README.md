@@ -8,9 +8,11 @@
 
 - **Web App (Flutter Web + Flask API):** https://neurovoice-hjin55ulna-el.a.run.app
 - **API Health Check:** https://neurovoice-hjin55ulna-el.a.run.app/api/health
-- **Demo Accounts (Simulated EEG Mode):**
-  - **Patient:** `patient@neurovoice.demo` / `DemoPatient@123`
+- **Accessibility-First Flow (No Patient Password Typing):**
+  - Sign in as **Caregiver** (`caregiver@neurovoice.demo` / `DemoCaregiver@123`), then tap **Bedside Mode** on the patient card *(or generate a 6-digit **Pair Code** and enter it via **Pair Patient Bedside Device** on the Welcome screen)*.
+- **Demo Setup Accounts (Simulated EEG Mode):**
   - **Caregiver:** `caregiver@neurovoice.demo` / `DemoCaregiver@123`
+  - **Patient (manual setup/calibration):** `patient@neurovoice.demo` / `DemoPatient@123`
 
 > Hosted on the free Google Cloud Run Starter Tier (`asia-south1`). Because there is no physical EEG headset attached in the browser preview, EEG streams run in clearly labeled **Simulated Mode** and demo data resets on cold starts.
 

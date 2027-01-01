@@ -30,6 +30,8 @@ Auth Header (protected routes): `Authorization: Bearer <access_token>`
 | `POST` | `/api/auth/login` | Public | Authenticate and receive JWT `access_token` |
 | `POST` | `/api/auth/logout` | JWT | Revoke current JWT token in `revoked_tokens` |
 | `GET` | `/api/auth/me` | JWT | Return current user and role profile |
+| `POST` | `/api/auth/pair-bedside` | Public | Pair a patient's bedside device once using a 6-digit caregiver code (`bedside_mode: true`, 30-day patient JWT) |
+| `POST` | `/api/auth/verify-bedside-pin` | Patient | Verify the hashed caregiver exit PIN before unlocking settings or unpairing Bedside Mode |
 
 ## 3. Patient
 
@@ -82,6 +84,8 @@ Auth Header (protected routes): `Authorization: Bearer <access_token>`
 | `GET` | `/api/caregiver/patients/<id>/history` | Caregiver | History for a **linked** patient (`403` otherwise) |
 | `GET` | `/api/caregiver/notifications` | Caregiver | Alerts (`?status=unread\|acknowledged`) |
 | `PUT` | `/api/caregiver/notifications/<id>/acknowledge` | Caregiver | Acknowledge notification |
+| `POST` | `/api/caregiver/patients/<id>/pairing-code` | Caregiver | Generate a single-use 6-digit pairing code (15 min expiry) and set hashed caregiver exit PIN |
+| `POST` | `/api/caregiver/patients/<id>/launch-bedside` | Caregiver | Switch the current device directly into hands-free Bedside Mode for a linked patient |
 
 ## 8. Settings
 

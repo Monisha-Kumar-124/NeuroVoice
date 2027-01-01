@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import '../providers/auth_provider.dart';
 import '../theme/app_theme.dart';
 import '../widgets/neural_wave_background.dart';
+import 'bedside_communication_screen.dart';
 import 'caregiver_dashboard_screen.dart';
 import 'patient_shell.dart';
 import 'welcome_screen.dart';
@@ -35,9 +36,13 @@ class _SplashScreenState extends State<SplashScreen> {
     if (!mounted) return;
     Widget target;
     if (auth.isAuthenticated) {
-      target = auth.user!.isCaregiver
-          ? const CaregiverDashboardScreen()
-          : const PatientShell();
+      if (auth.user!.isCaregiver) {
+        target = const CaregiverDashboardScreen();
+      } else if (auth.isBedsideMode) {
+        target = const BedsideCommunicationScreen();
+      } else {
+        target = const PatientShell();
+      }
     } else {
       target = const WelcomeScreen();
     }

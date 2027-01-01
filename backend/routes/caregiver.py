@@ -2,13 +2,18 @@
 
 from __future__ import annotations
 
-from datetime import datetime, timezone
+import re
+import secrets
+from datetime import datetime, timedelta, timezone
 
 from flask import Blueprint, request
+from flask_jwt_extended import create_access_token
+from werkzeug.security import generate_password_hash
 
 from eeg.device_manager import device_manager
 from extensions import db
 from models import (
+    BedsidePairingCode,
     CaregiverPatientLink,
     CommunicationHistory,
     EmergencyNotification,
@@ -154,3 +159,113 @@ def acknowledge_notification(notif_id: int):
     notif.acknowledged_at = datetime.now(timezone.utc)
     db.session.commit()
     return ok(notif.to_dict(), message="Notification acknowledged.")
+
+
+_PIN_RE = re.compile(r"^\d{4,8}$")
+
+
+@caregiver_bp.route("/patients/<int:patient_id>/pairing-code", methods=["POST"])
+@role_required("caregiver")
+def create_pairing_code(patient_id: int):
+    """Generate a one-time 6-digit pairing code for a patient's bedside device."""
+    caregiver = get_current_caregiver()
+    if caregiver is None:
+        return fail("Caregiver profile not found.", status_code=404)
+
+    if patient_id not in _active_patient_ids(caregiver.id):
+        return fail("Access denied. You are not linked to this patient.", status_code=403)
+
+    patient = db.session.get(PatientProfile, patient_id)
+    if patient is None or patient.user is None:
+        return fail("Patient not found.", status_code=404)
+
+    data = request.get_json(silent=True) or {}
+    exit_pin = str(data.get("exit_pin") or "1234").strip()
+    if not _PIN_RE.match(exit_pin):
+        return fail("Caregiver exit PIN must be 4 to 8 digits.", status_code=400)
+    device_label = str(data.get("device_label") or "Patient Bedside Device").strip()[:100]
+
+    # Generate a unique 6-digit numeric pairing code
+    code = ""
+    for _ in range(10):
+        candidate = f"{secrets.randbelow(900000) + 100000}"
+        if BedsidePairingCode.query.filter_by(code=candidate).first() is None:
+            code = candidate
+            break
+    if not code:
+        return fail("Could not generate pairing code. Please retry.", status_code=500)
+
+    ttl_seconds = 15 * 60
+    expires_at = datetime.now(timezone.utc) + timedelta(seconds=ttl_seconds)
+    pin_hash = generate_password_hash(exit_pin)
+
+    pairing = BedsidePairingCode(
+        code=code,
+        patient_id=patient.id,
+        caregiver_id=caregiver.id,
+        device_label=device_label,
+        exit_pin_hash=pin_hash,
+        expires_at=expires_at,
+    )
+    patient.bedside_exit_pin_hash = pin_hash
+    db.session.add(pairing)
+    db.session.commit()
+
+    return ok(
+        {
+            "code": code,
+            "expires_at": expires_at.isoformat(),
+            "expires_in_seconds": ttl_seconds,
+            "patient_id": patient.id,
+            "patient_name": patient.user.full_name,
+            "device_label": device_label,
+        },
+        message="Pairing code generated. Enter it once on the patient's bedside device.",
+        status_code=201,
+    )
+
+
+@caregiver_bp.route("/patients/<int:patient_id>/launch-bedside", methods=["POST"])
+@role_required("caregiver")
+def launch_bedside(patient_id: int):
+    """Switch the caregiver's current device directly into hands-free Bedside Mode."""
+    caregiver = get_current_caregiver()
+    if caregiver is None:
+        return fail("Caregiver profile not found.", status_code=404)
+
+    if patient_id not in _active_patient_ids(caregiver.id):
+        return fail("Access denied. You are not linked to this patient.", status_code=403)
+
+    patient = db.session.get(PatientProfile, patient_id)
+    if patient is None or patient.user is None:
+        return fail("Patient not found.", status_code=404)
+
+    data = request.get_json(silent=True) or {}
+    exit_pin = str(data.get("exit_pin") or "1234").strip()
+    if not _PIN_RE.match(exit_pin):
+        return fail("Caregiver exit PIN must be 4 to 8 digits.", status_code=400)
+    device_label = str(data.get("device_label") or "Bedside Tablet").strip()[:100]
+
+    patient.set_bedside_pin(exit_pin)
+    db.session.commit()
+
+    token = create_access_token(
+        identity=str(patient.user.id),
+        expires_delta=timedelta(days=30),
+        additional_claims={
+            "role": "patient",
+            "email": patient.user.email,
+            "bedside_mode": True,
+            "device_label": device_label,
+        },
+    )
+    return ok(
+        {
+            "access_token": token,
+            "bedside_mode": True,
+            "device_label": device_label,
+            "user": patient.user.to_dict(),
+            "profile": patient.to_dict(),
+        },
+        message="Bedside mode activated for patient.",
+    )

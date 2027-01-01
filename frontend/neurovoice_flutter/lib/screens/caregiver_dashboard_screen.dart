@@ -5,6 +5,7 @@ import '../providers/auth_provider.dart';
 import '../providers/caregiver_provider.dart';
 import '../theme/app_theme.dart';
 import '../utils/intent_constants.dart';
+import 'bedside_communication_screen.dart';
 import 'welcome_screen.dart';
 
 class CaregiverDashboardScreen extends StatefulWidget {
@@ -178,6 +179,203 @@ class _CaregiverDashboardScreenState extends State<CaregiverDashboardScreen> {
     );
   }
 
+  Future<void> _showPairingCodeDialog(int patientId, String patientName) async {
+    final pinCtrl = TextEditingController(text: '1234');
+    final labelCtrl = TextEditingController(text: "$patientName's Bedside Tablet");
+    Map<String, dynamic>? generated;
+    String? err;
+    bool busy = false;
+
+    await showDialog<void>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setDialogState) => AlertDialog(
+          backgroundColor: AppTheme.surfaceNavy,
+          title: Text('Pair Device for $patientName'),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              if (generated == null) ...[
+                const Text(
+                  'Generate a one-time 6-digit code. Enter it on the patient’s tablet once so they never have to log in.',
+                  style: TextStyle(fontSize: 13, color: AppTheme.mutedSlate),
+                ),
+                const SizedBox(height: 12),
+                TextField(
+                  controller: pinCtrl,
+                  keyboardType: TextInputType.number,
+                  decoration: const InputDecoration(
+                    labelText: 'Caregiver Exit PIN (4–8 digits)',
+                    prefixIcon: Icon(Icons.pin_outlined),
+                  ),
+                ),
+                const SizedBox(height: 10),
+                TextField(
+                  controller: labelCtrl,
+                  decoration: const InputDecoration(
+                    labelText: 'Device Label',
+                    prefixIcon: Icon(Icons.tablet_android_outlined),
+                  ),
+                ),
+              ] else ...[
+                const Text(
+                  'Enter this 6-digit code on the patient’s bedside device:',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(fontSize: 13, color: AppTheme.mutedSlate),
+                ),
+                const SizedBox(height: 12),
+                Container(
+                  padding: const EdgeInsets.symmetric(vertical: 16),
+                  decoration: BoxDecoration(
+                    color: AppTheme.deepNavy,
+                    borderRadius: BorderRadius.circular(14),
+                    border: Border.all(color: AppTheme.cyan, width: 1.5),
+                  ),
+                  child: Text(
+                    generated!['code'].toString(),
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(
+                      fontSize: 34,
+                      fontWeight: FontWeight.w800,
+                      letterSpacing: 8,
+                      color: AppTheme.cyan,
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 10),
+                const Text(
+                  'Valid for 15 minutes (single use). Exit PIN is saved for Caregiver Unlock.',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(fontSize: 12, color: AppTheme.warningAmber),
+                ),
+              ],
+              if (err != null) ...[
+                const SizedBox(height: 8),
+                Text(err!, style: const TextStyle(color: AppTheme.dangerRed, fontSize: 12)),
+              ],
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(ctx).pop(),
+              child: Text(generated == null ? 'Cancel' : 'Done'),
+            ),
+            if (generated == null)
+              ElevatedButton(
+                onPressed: busy
+                    ? null
+                    : () async {
+                        setDialogState(() {
+                          busy = true;
+                          err = null;
+                        });
+                        final cg = context.read<CaregiverProvider>();
+                        final res = await cg.generatePairingCode(
+                          patientId,
+                          exitPin: pinCtrl.text,
+                          deviceLabel: labelCtrl.text,
+                        );
+                        if (!ctx.mounted) return;
+                        setDialogState(() {
+                          busy = false;
+                          if (res != null) {
+                            generated = res;
+                          } else {
+                            err = cg.error ?? 'Could not generate pairing code.';
+                          }
+                        });
+                      },
+                child: Text(busy ? 'Generating...' : 'Generate Code'),
+              ),
+          ],
+        ),
+      ),
+    );
+    pinCtrl.dispose();
+    labelCtrl.dispose();
+  }
+
+  Future<void> _showLaunchBedsideDialog(int patientId, String patientName) async {
+    final pinCtrl = TextEditingController(text: '1234');
+    String? err;
+    bool busy = false;
+
+    final launched = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setDialogState) => AlertDialog(
+          backgroundColor: AppTheme.surfaceNavy,
+          title: Text('Launch Bedside Mode — $patientName'),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text(
+                'Switch this device directly into full-screen hands-free Thought-to-Speech mode for this patient. Use the Exit PIN to return to caregiver controls.',
+                style: TextStyle(fontSize: 13, color: AppTheme.mutedSlate),
+              ),
+              const SizedBox(height: 12),
+              TextField(
+                controller: pinCtrl,
+                keyboardType: TextInputType.number,
+                decoration: const InputDecoration(
+                  labelText: 'Caregiver Exit PIN (4–8 digits)',
+                  prefixIcon: Icon(Icons.lock_outline),
+                ),
+              ),
+              if (err != null) ...[
+                const SizedBox(height: 8),
+                Text(err!, style: const TextStyle(color: AppTheme.dangerRed, fontSize: 12)),
+              ],
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(ctx).pop(false),
+              child: const Text('Cancel'),
+            ),
+            ElevatedButton.icon(
+              icon: const Icon(Icons.bed_outlined),
+              label: Text(busy ? 'Starting...' : 'Start Bedside Mode'),
+              onPressed: busy
+                  ? null
+                  : () async {
+                      setDialogState(() {
+                        busy = true;
+                        err = null;
+                      });
+                      final auth = context.read<AuthProvider>();
+                      final ok = await auth.launchBedsideForPatient(
+                        patientId,
+                        exitPin: pinCtrl.text,
+                        deviceLabel: "$patientName's Bedside View",
+                      );
+                      if (!ctx.mounted) return;
+                      if (ok) {
+                        Navigator.of(ctx).pop(true);
+                      } else {
+                        setDialogState(() {
+                          busy = false;
+                          err = auth.error ?? 'Could not launch bedside mode.';
+                        });
+                      }
+                    },
+            ),
+          ],
+        ),
+      ),
+    );
+    pinCtrl.dispose();
+
+    if (launched == true && mounted) {
+      Navigator.of(context).pushAndRemoveUntil(
+        MaterialPageRoute(builder: (_) => const BedsideCommunicationScreen()),
+        (_) => false,
+      );
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final auth = context.watch<AuthProvider>();
@@ -309,28 +507,63 @@ class _CaregiverDashboardScreenState extends State<CaregiverDashboardScreen> {
                 final eegStatus = p['eeg_status'] as Map<String, dynamic>?;
                 final eegOnline = eegStatus?['connected'] == true;
                 return Padding(
-                  padding: const EdgeInsets.only(bottom: 8),
+                  padding: const EdgeInsets.only(bottom: 10),
                   child: Card(
-                    child: ListTile(
-                      onTap: () => _showPatientHistory(pid, pname),
-                      leading: CircleAvatar(
-                        backgroundColor: eegOnline
-                            ? AppTheme.successGreen.withValues(alpha: 0.2)
-                            : AppTheme.borderNavy,
-                        child: Icon(
-                          Icons.person,
-                          color: eegOnline ? AppTheme.successGreen : AppTheme.mutedSlate,
-                        ),
+                    child: Padding(
+                      padding: const EdgeInsets.only(bottom: 8),
+                      child: Column(
+                        children: [
+                          ListTile(
+                            onTap: () => _showPatientHistory(pid, pname),
+                            leading: CircleAvatar(
+                              backgroundColor: eegOnline
+                                  ? AppTheme.successGreen.withValues(alpha: 0.2)
+                                  : AppTheme.borderNavy,
+                              child: Icon(
+                                Icons.person,
+                                color: eegOnline ? AppTheme.successGreen : AppTheme.mutedSlate,
+                              ),
+                            ),
+                            title: Text(pname),
+                            subtitle: Text(
+                              '${eegOnline ? 'EEG Online' : 'EEG Offline'} • '
+                              '${latest != null ? latest['sentence'] : 'No recent messages'}',
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(fontSize: 12, color: AppTheme.mutedSlate),
+                            ),
+                            trailing: const Icon(Icons.chevron_right),
+                          ),
+                          Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: 14),
+                            child: Row(
+                              children: [
+                                Expanded(
+                                  child: OutlinedButton.icon(
+                                    icon: const Icon(Icons.pin_outlined, size: 18),
+                                    label: const Text('Pair Code'),
+                                    style: OutlinedButton.styleFrom(
+                                      minimumSize: const Size(0, 42),
+                                    ),
+                                    onPressed: () => _showPairingCodeDialog(pid, pname),
+                                  ),
+                                ),
+                                const SizedBox(width: 10),
+                                Expanded(
+                                  child: FilledButton.icon(
+                                    icon: const Icon(Icons.bed_outlined, size: 18),
+                                    label: const Text('Bedside Mode'),
+                                    style: FilledButton.styleFrom(
+                                      minimumSize: const Size(0, 42),
+                                    ),
+                                    onPressed: () => _showLaunchBedsideDialog(pid, pname),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
                       ),
-                      title: Text(pname),
-                      subtitle: Text(
-                        '${eegOnline ? 'EEG Online' : 'EEG Offline'} • '
-                        '${latest != null ? latest['sentence'] : 'No recent messages'}',
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(fontSize: 12, color: AppTheme.mutedSlate),
-                      ),
-                      trailing: const Icon(Icons.chevron_right),
                     ),
                   ),
                 );

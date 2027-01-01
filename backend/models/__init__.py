@@ -5,6 +5,7 @@ from models.communication import CommunicationHistory, EmergencyNotification
 from models.eeg import EegSample, EegSession
 from models.settings import ModelMetadata, UserSettings
 from models.user import (
+    BedsidePairingCode,
     CaregiverPatientLink,
     CaregiverProfile,
     PatientProfile,
@@ -18,6 +19,7 @@ __all__ = [
     "CaregiverProfile",
     "CaregiverPatientLink",
     "RevokedToken",
+    "BedsidePairingCode",
     "EegSession",
     "EegSample",
     "CalibrationSession",

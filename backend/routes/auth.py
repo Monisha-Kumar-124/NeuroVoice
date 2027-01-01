@@ -3,13 +3,21 @@
 from __future__ import annotations
 
 import re
+from datetime import datetime, timedelta, timezone
 
 from flask import Blueprint, request
 from flask_jwt_extended import create_access_token, get_jwt, jwt_required
 
 from extensions import db
-from models import CaregiverProfile, PatientProfile, RevokedToken, User, UserSettings
-from services import fail, get_current_user, ok
+from models import (
+    BedsidePairingCode,
+    CaregiverProfile,
+    PatientProfile,
+    RevokedToken,
+    User,
+    UserSettings,
+)
+from services import fail, get_current_patient, get_current_user, ok, role_required
 
 auth_bp = Blueprint("auth", __name__, url_prefix="/api/auth")
 
@@ -148,3 +156,75 @@ def me():
             "profile": profile.to_dict() if profile else None,
         }
     )
+
+
+@auth_bp.route("/pair-bedside", methods=["POST"])
+def pair_bedside():
+    """Pair a dedicated patient bedside device using a caregiver-issued 6-digit code."""
+    data = request.get_json(silent=True) or {}
+    code = str(data.get("code", "")).strip()
+    if not re.fullmatch(r"\d{6}", code):
+        return fail("Please enter a valid 6-digit pairing code.", status_code=400)
+
+    pairing = BedsidePairingCode.query.filter_by(code=code).first()
+    if pairing is None:
+        return fail("Invalid pairing code.", status_code=404)
+    if pairing.used_at is not None:
+        return fail("This pairing code has already been used.", status_code=400)
+
+    now = datetime.now(timezone.utc)
+    expires_at = pairing.expires_at
+    if expires_at.tzinfo is None:
+        expires_at = expires_at.replace(tzinfo=timezone.utc)
+    if expires_at < now:
+        return fail("This pairing code has expired. Generate a new code from the Caregiver Dashboard.", status_code=400)
+
+    patient = db.session.get(PatientProfile, pairing.patient_id)
+    if patient is None or patient.user is None or not patient.user.is_active:
+        return fail("Patient account is unavailable.", status_code=404)
+
+    device_label = str(data.get("device_label") or pairing.device_label or "Patient Bedside Device").strip()[:100]
+    pairing.used_at = now
+    pairing.device_label = device_label
+    patient.bedside_exit_pin_hash = pairing.exit_pin_hash
+    db.session.commit()
+
+    token = create_access_token(
+        identity=str(patient.user.id),
+        expires_delta=timedelta(days=30),
+        additional_claims={
+            "role": "patient",
+            "email": patient.user.email,
+            "bedside_mode": True,
+            "device_label": device_label,
+        },
+    )
+    return ok(
+        {
+            "access_token": token,
+            "bedside_mode": True,
+            "device_label": device_label,
+            "user": patient.user.to_dict(),
+            "profile": patient.to_dict(),
+        },
+        message="Bedside device paired successfully. Ready for hands-free communication.",
+    )
+
+
+@auth_bp.route("/verify-bedside-pin", methods=["POST"])
+@role_required("patient")
+def verify_bedside_pin():
+    """Verify the caregiver exit PIN before leaving Bedside Mode or changing settings."""
+    patient = get_current_patient()
+    if patient is None:
+        return fail("Patient profile not found.", status_code=404)
+
+    data = request.get_json(silent=True) or {}
+    pin = str(data.get("pin", "")).strip()
+    if not pin:
+        return fail("Caregiver PIN is required.", status_code=400)
+
+    if not patient.check_bedside_pin(pin):
+        return fail("Invalid caregiver PIN.", status_code=403)
+
+    return ok({"verified": True}, message="Caregiver PIN verified.")

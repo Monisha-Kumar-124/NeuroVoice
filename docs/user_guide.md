@@ -1,6 +1,16 @@
 # NeuroVoice User Guide
 
-## Patient Workflow
+## Caregiver-Paired Hands-Free Bedside Mode (Recommended for Paralyzed Patients)
+
+Paralyzed or locked-in patients should **never** have to type credentials or touch the screen to log in:
+
+1. **Caregiver Generates Pairing Code:** Sign in on the caregiver's phone/PC → open **Caregiver Dashboard** → tap **Pair Code** on the patient's card → set a 4–8 digit **Caregiver Exit PIN** → get a single-use **6-digit code** (valid for 15 minutes).
+   - *(On a shared tablet, tap **Bedside Mode** directly on the patient's card to switch immediately.)*
+2. **One-Time Device Pairing:** On the patient's bedside device, tap **Pair Patient Bedside Device** and enter the 6-digit code once.
+3. **Hands-Free Operation:** From then on, the app **skips Welcome/Login entirely** and boots straight into full-screen **Hands-Free Bedside Mode**, automatically connecting EEG (Simulated fallback in demo mode) and continuously scanning intents while keeping emergencies confirmation-gated.
+4. **Caregiver Unlock:** Tap the **lock icon** in the top-right corner and enter the **Caregiver Exit PIN** to access full patient controls or unpair the device.
+
+## Patient Workflow (Setup / Calibration / Testing)
 
 1. **Sign In / Register:** Choose **Patient Login** or create a patient account with your preferred language (`English`, `தமிழ்`, or `हिन्दी`).
 2. **Connect EEG Source:** Open the **EEG** tab. Select `Simulated EEG` for development without hardware, or select your hardware adapter with its serial/BLE port.

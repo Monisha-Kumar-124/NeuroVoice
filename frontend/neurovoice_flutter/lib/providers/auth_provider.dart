@@ -12,6 +12,8 @@ class AuthProvider extends ChangeNotifier {
   PatientProfile? _patientProfile;
   Map<String, dynamic>? _caregiverProfile;
   UserSettingsModel _settings = const UserSettingsModel();
+  bool _isBedsideMode = false;
+  String? _bedsideDeviceLabel;
   bool _isLoading = false;
   bool _initialized = false;
   String? _error;
@@ -22,6 +24,8 @@ class AuthProvider extends ChangeNotifier {
   PatientProfile? get patientProfile => _patientProfile;
   Map<String, dynamic>? get caregiverProfile => _caregiverProfile;
   UserSettingsModel get settings => _settings;
+  bool get isBedsideMode => _isBedsideMode;
+  String? get bedsideDeviceLabel => _bedsideDeviceLabel;
   bool get isAuthenticated => _user != null && apiClient.token != null;
   bool get isLoading => _isLoading;
   bool get initialized => _initialized;
@@ -36,9 +40,13 @@ class AuthProvider extends ChangeNotifier {
     final token = await storage.getToken();
     if (token != null && token.isNotEmpty) {
       apiClient.setToken(token);
+      _isBedsideMode = await storage.getBedsideMode();
+      _bedsideDeviceLabel = await storage.getBedsideDeviceLabel();
       try {
         await refreshMe();
       } catch (_) {
+        _isBedsideMode = false;
+        _bedsideDeviceLabel = null;
         await storage.clearSession();
         apiClient.setToken(null);
       }
@@ -160,8 +168,113 @@ class AuthProvider extends ChangeNotifier {
     _user = null;
     _patientProfile = null;
     _caregiverProfile = null;
+    _isBedsideMode = false;
+    _bedsideDeviceLabel = null;
     apiClient.setToken(null);
     await storage.clearSession();
+    notifyListeners();
+  }
+
+  Future<bool> pairBedsideDevice(String code, {String? deviceLabel}) async {
+    _isLoading = true;
+    _error = null;
+    notifyListeners();
+    try {
+      final resp = await apiClient.post('/api/auth/pair-bedside', body: {
+        'code': code.trim(),
+        if (deviceLabel != null && deviceLabel.trim().isNotEmpty)
+          'device_label': deviceLabel.trim(),
+      });
+      final data = resp['data'] as Map<String, dynamic>;
+      final token = data['access_token'] as String;
+      _user = AppUser.fromJson(data['user'] as Map<String, dynamic>);
+      _caregiverProfile = null;
+      _isBedsideMode = true;
+      _bedsideDeviceLabel = data['device_label']?.toString();
+      apiClient.setToken(token);
+      await storage.saveSession(
+        token,
+        _user!.role,
+        bedsideMode: true,
+        deviceLabel: _bedsideDeviceLabel,
+      );
+      final profile = data['profile'] as Map<String, dynamic>?;
+      if (profile != null) {
+        _patientProfile = PatientProfile.fromJson(profile);
+      }
+      await fetchSettings();
+      return true;
+    } catch (e) {
+      _error = e.toString();
+      return false;
+    } finally {
+      _isLoading = false;
+      notifyListeners();
+    }
+  }
+
+  Future<bool> launchBedsideForPatient(
+    int patientId, {
+    String exitPin = '1234',
+    String? deviceLabel,
+  }) async {
+    _isLoading = true;
+    _error = null;
+    notifyListeners();
+    try {
+      final resp = await apiClient.post(
+        '/api/caregiver/patients/$patientId/launch-bedside',
+        body: {
+          'exit_pin': exitPin.trim(),
+          if (deviceLabel != null && deviceLabel.trim().isNotEmpty)
+            'device_label': deviceLabel.trim(),
+        },
+      );
+      final data = resp['data'] as Map<String, dynamic>;
+      final token = data['access_token'] as String;
+      _user = AppUser.fromJson(data['user'] as Map<String, dynamic>);
+      _caregiverProfile = null;
+      _isBedsideMode = true;
+      _bedsideDeviceLabel = data['device_label']?.toString();
+      apiClient.setToken(token);
+      await storage.saveSession(
+        token,
+        _user!.role,
+        bedsideMode: true,
+        deviceLabel: _bedsideDeviceLabel,
+      );
+      final profile = data['profile'] as Map<String, dynamic>?;
+      if (profile != null) {
+        _patientProfile = PatientProfile.fromJson(profile);
+      }
+      await fetchSettings();
+      return true;
+    } catch (e) {
+      _error = e.toString();
+      return false;
+    } finally {
+      _isLoading = false;
+      notifyListeners();
+    }
+  }
+
+  Future<bool> verifyBedsidePin(String pin) async {
+    _error = null;
+    try {
+      final resp = await apiClient.post('/api/auth/verify-bedside-pin', body: {
+        'pin': pin.trim(),
+      });
+      return resp['data']?['verified'] == true;
+    } catch (e) {
+      _error = e.toString();
+      notifyListeners();
+      return false;
+    }
+  }
+
+  Future<void> clearBedsideFlag() async {
+    _isBedsideMode = false;
+    await storage.setBedsideMode(false);
     notifyListeners();
   }
 
